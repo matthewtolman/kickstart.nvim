@@ -95,7 +95,7 @@ vim.keymap.set('n', '[F', vim.cmd.cpfile, { desc = 'Prev file' })
 vim.keymap.set('n', ']L', vim.cmd.cnewer, { desc = 'Next quickfix list' })
 vim.keymap.set('n', '[L', vim.cmd.colder, { desc = 'Prev quickfix list' })
 
-vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
+vim.keymap.set('n', '<leader>ql', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix [l]ist' })
 
 -- Exit terminal mode in the builtin terminal with a shortcut that is a bit easier
 -- for people to discover. Otherwise, you normally need to press <C-\><C-n>, which
@@ -616,13 +616,13 @@ vim.keymap.set('n', '-', '<CMD>Oil<CR>', { desc = 'Open parent directory' })
 vim.pack.add { gh 'smoka7/hop.nvim', gh 'rmagatti/auto-session' }
 
 -- [[Configure Session Manager]]
-require('auto-session').setup {
-  auto_session_suppress_dirs = { '~/', '~/dev', '~/Downloads', '/' },
-  sections = { lualine_c = { require('auto-session.lib').current_session_name } },
-  auto_save_enabled = true,
-  auto_restore_enabled = true,
-  auto_session_use_git_branch = true,
-}
+-- require('auto-session').setup {
+--   auto_session_suppress_dirs = { '~/', '~/dev', '~/Downloads', '/' },
+--   sections = { lualine_c = { require('auto-session.lib').current_session_name } },
+--   auto_save_enabled = true,
+--   auto_restore_enabled = true,
+--   auto_session_use_git_branch = true,
+-- }
 
 require('hop').setup {
   uppercase_labels = true,
@@ -1488,3 +1488,19 @@ vim.api.nvim_create_autocmd("VimEnter", {
 		vim.cmd("Neotree show reveal=true")
 	end,
 })
+
+-- ========================================================================== --
+-- =                             PostgreSQL                                == --
+-- ========================================================================== --
+
+
+require('psql2').setup({
+  database_name = 'postgresql://postgres:password@localhost:5432/postgres',
+    execute_line      = '<leader>qe',
+  execute_selection   = '<leader>qe',
+  execute_paragraph   = '<leader>qr',
+
+  close_latest_result = '<leader>qw',
+  close_all_results   = '<leader>qW',
+})
+
