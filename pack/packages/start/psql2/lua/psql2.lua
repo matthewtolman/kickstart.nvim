@@ -36,6 +36,7 @@ local query_result_buffers = {}
 
 local function run_query(query)
   -- strip leading and trailing spaces
+  local orig = query
   query = string.gsub(query, '^%s*(.-)%s*$', '%1')
 
   if (query == nil or query == '') then
@@ -74,10 +75,13 @@ local function run_query(query)
   for _, line in ipairs(query_lines) do
     local trimmed = string.gsub(line, '^%s*(.-)%s*$', '%1')
     if trimmed ~= '' then
-      trimmed = string.gsub(trimmed, '%-%-%s*(.-)$', '/* %1 */')
-      table.insert(display_parts, trimmed)
+      trimmed = string.gsub(trimmed, '%-%-%s*(.-)$', '')
+      if trimmed ~= '' then
+        table.insert(display_parts, trimmed)
+      end
     end
   end
+  table.insert(display_parts, '')
   local display_query = table.concat(display_parts, ' ')
 
   -- show "Running ..." text until query is finished executing
@@ -89,7 +93,7 @@ local function run_query(query)
   local f = io.open(tmp_file, 'w+')
   f:write('\\set QUIET 1 \n')            -- no console output for the following commands
   f:write('\\timing on \n')              -- show timing of queries
-  f:write('\\pset null <NULL> \n')       -- show nulls as "(NULL)"
+  f:write('\\pset null <NULL> \n')       -- show nulls as "<NULL>"
   f:write('\\pset linestyle unicode \n') -- use prettier lines inside the table
   f:write('\\pset border 2 \n')          -- show pretty lines outside the table
   f:write(query)
@@ -102,7 +106,11 @@ local function run_query(query)
   os.remove(tmp_file)
 
   -- replace result buffer with query results
-  vim.api.nvim_buf_set_lines(buf, 0, -1, true, {display_query, ''})
+  vim.api.nvim_buf_set_lines(buf, 0, -1, true, display_parts)
+  table.remove(result, 1)
+  table.remove(result, 1)
+  table.remove(result, 1)
+  table.remove(result, 1)
   vim.api.nvim_buf_set_lines(buf, -1, -1, true, result)
 
   PSQL.toggle_split()
@@ -203,20 +211,27 @@ function PSQL.query_block()
   local iter_in_block = false
   local stack = {}
   local iter_line = 1
+  local cursor_pos = 'mid'
 
   while iter_line < total_lines do
-    local isStart, startExtra, startLang = all_lines[iter_line]:match(matchStart)
+    local pos = 'mid'
+    local startExtra, startLang = all_lines[iter_line]:match(matchStart)
+    local isStart = startExtra ~= nil
     if isStart then
       if startLang ~= "" then
         table.insert(stack, startExtra)
-      elseif #stack ~= 0 and stack[#stack] == startExtra then
+        pos = 'start'
+      elseif #stack > 0 and stack[#stack] == startExtra then
         table.remove(stack)
+        pos = 'end'
       else
         table.insert(stack, startExtra)
+        pos = 'start'
       end
     end
     
     if iter_line == cursor_line then
+      cursor_pos = pos
       if isStart then
         cursor_in_block = true
       else
@@ -239,15 +254,22 @@ function PSQL.query_block()
     print('psql plugin: document is malformed, will try our best')
   end
 
-
   local line1 = cursor_line
-  while line1 > 1 and not all_lines[line1 - 1]:match(matchStart) do
-    line1 = line1 - 1
+  if cursor_pos == 'start' then
+    line1 = line1 + 1
+  else
+    while line1 > 1 and not all_lines[line1 - 1]:match(matchStart) do
+      line1 = line1 - 1
+    end
   end
 
   local line2 = cursor_line
-  while line2 < total_lines and not all_lines[line2 + 1]:match(matchEnd) do
-    line2 = line2 + 1
+  if cursor_pos == 'end' then
+    line2 = line2 - 1
+  else
+    while line2 < total_lines and not all_lines[line2 + 1]:match(matchEnd) do
+      line2 = line2 + 1
+    end
   end
 
   local lines = {}
@@ -255,6 +277,11 @@ function PSQL.query_block()
     table.insert(lines, all_lines[i])
   end
   local query = table.concat(lines, '\n')
+
+  if query:match('^%s*$') then
+    print('psql plugin: empty block detected!')
+    return
+  end
 
   return run_query(query)
 end
