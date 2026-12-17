@@ -11,6 +11,8 @@ local PSQL = {
     execute_selection   = '<leader>qe',
     -- shortcut to execute query in current paragraph
     execute_paragraph   = '<leader>qr',
+    -- shortcut to execute markdown block
+    execute_block       = '<leader>qb',
 
     -- shortcut to close latest result bufer
     close_latest_result = '<leader>qw',
@@ -179,28 +181,111 @@ function PSQL.query_selection()
   return run_query(query)
 end
 
+function PSQL.query_block()
+  local cursor_line = vim.api.nvim_win_get_cursor(0)[1]
+  local all_lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local total_lines = #all_lines
+
+  local matchStart = '^```(`*)(%a*)%s*$'
+  local matchEnd = '^``(`*)%s*$'
+
+  if total_lines == 0 then
+    print('psql plugin: buffer is empty')
+    return
+  end
+  
+  if all_lines[cursor_line]:match('^%s*$') then
+    print('psql plugin: cursor is on an empty line')
+    return
+  end
+
+  local cursor_in_block = false
+  local iter_in_block = false
+  local stack = {}
+  local iter_line = 1
+
+  while iter_line < total_lines do
+    local isStart, startExtra, startLang = all_lines[iter_line]:match(matchStart)
+    if isStart then
+      if startLang ~= "" then
+        table.insert(stack, startExtra)
+      elseif #stack ~= 0 and stack[#stack] == startExtra then
+        table.remove(stack)
+      else
+        table.insert(stack, startExtra)
+      end
+    end
+    
+    if iter_line == cursor_line then
+      if isStart then
+        cursor_in_block = true
+      else
+        cursor_in_block = (#stack ~= 0)
+      end
+    end
+    iter_line = iter_line + 1
+  end
+
+  if not cursor_in_block then
+    if #stack ~= 0 then
+      print('psql plugin: could not figure out code block to run (cursor is malformed)')
+      return
+    end
+
+    print('psql plugin: cursor not in a code block!')
+    return
+  end
+  if #stack ~= 0 then
+    print('psql plugin: document is malformed, will try our best')
+  end
+
+
+  local line1 = cursor_line
+  while line1 > 1 and not all_lines[line1 - 1]:match(matchStart) do
+    line1 = line1 - 1
+  end
+
+  local line2 = cursor_line
+  while line2 < total_lines and not all_lines[line2 + 1]:match(matchEnd) do
+    line2 = line2 + 1
+  end
+
+  local lines = {}
+  for i = line1, line2 do
+    table.insert(lines, all_lines[i])
+  end
+  local query = table.concat(lines, '\n')
+
+  return run_query(query)
+end
+
 function PSQL.query_paragraph()
   local cursor_line = vim.api.nvim_win_get_cursor(0)[1]
   local all_lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   local total_lines = #all_lines
+
+  local matchl = '^%s*$'
+  local matchStart = '^```sql%s*$'
+  local matchEnd = '^```%s*$'
 
   if total_lines == 0 then
     print('psql plugin: buffer is empty')
     return
   end
 
+  
   if all_lines[cursor_line]:match('^%s*$') then
     print('psql plugin: cursor is on an empty line')
     return
   end
 
   local line1 = cursor_line
-  while line1 > 1 and not all_lines[line1 - 1]:match('^%s*$') do
+  while line1 > 1 and not (all_lines[line1 - 1]:match(matchl) or all_lines[line1 - 1]:match(matchStart)) do
     line1 = line1 - 1
   end
 
   local line2 = cursor_line
-  while line2 < total_lines and not all_lines[line2 + 1]:match('^%s*$') do
+  while line2 < total_lines and not (all_lines[line2 + 1]:match(matchl) or all_lines[line2 + 1]:match(matchEnd)) do
     line2 = line2 + 1
   end
 
@@ -240,6 +325,7 @@ function PSQL.setup(config)
   vim.api.nvim_set_keymap('v', PSQL.config.execute_selection, ":lua require('psql2').query_selection()<CR>", {noremap = true, silent = true, nowait = true, desc = "Execute Query Selection"})
   vim.api.nvim_set_keymap('n', PSQL.config.change_connection, ":lua require('psql2').get_connection()<CR>", {noremap = true, silent = true, nowait = true, desc = "Set Database Connection String"})
   vim.api.nvim_set_keymap('v', PSQL.config.change_connection, ":lua require('psql2').get_connection()<CR>", {noremap = true, silent = true, nowait = true, desc = "Set Database Connection String"})
+  vim.api.nvim_set_keymap('n', PSQL.config.execute_block, ":lua require('psql2').query_block()<CR>", {noremap = true, silent = true, nowait = true, desc = "Execute Markdown Block"})
 
   vim.api.nvim_set_keymap('n', PSQL.config.close_latest_result, ":lua require('psql2').close_latest_result()<CR>", {noremap = true, silent = true, nowait = true, desc = "Close Latest Result"})
   vim.api.nvim_set_keymap('n', PSQL.config.close_all_results, ":lua require('psql2').close_all_results()<CR>", {noremap = true, silent = true, nowait = true, desc = "close All Results"})

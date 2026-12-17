@@ -1045,7 +1045,7 @@ require('blink.cmp').setup {
 vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
 -- Ensure basic parsers are installed
-local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'sql' }
 require('nvim-treesitter').install(parsers)
 
 ---@param buf integer
@@ -1502,5 +1502,23 @@ require('psql2').setup({
 
   close_latest_result = '<leader>qw',
   close_all_results   = '<leader>qW',
+})
+
+
+-- ========================================================================== --
+-- =                             Presenting                                == --
+-- ========================================================================== --
+
+vim.pack.add {
+  gh 'sotte/presenting.nvim',
+}
+
+
+require('pane_resizer2').setup {
+  NVIMTREE_WIDTH = 20,
+}
+
+require('presenting').setup({
+  cmd = 'Presenting'
 })
 

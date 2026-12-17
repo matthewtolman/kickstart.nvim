@@ -132,9 +132,17 @@
       "rev": "b91ee5a77a6a9605d9c1aaf4fda74b66082c8297",
       "src": "https://github.com/stevearc/oil.nvim"
     },
+    "pane-resizer.nvim": {
+      "rev": "37011985d2f874f07b0b92504e04961ff5be4fe1",
+      "src": "https://github.com/mboyov/pane-resizer.nvim"
+    },
     "plenary.nvim": {
       "rev": "74b06c6c75e4eeb3108ec01852001636d85a932b",
       "src": "https://github.com/nvim-lua/plenary.nvim"
+    },
+    "presenting.nvim": {
+      "rev": "1b3cbf2ad1b1684a80f42bee368f2f1848aef6d3",
+      "src": "https://github.com/sotte/presenting.nvim"
     },
     "telescope-fzf-native.nvim": {
       "rev": "b25b749b9db64d375d782094e2b9dce53ad53a40",
